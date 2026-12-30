@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidMusicMood(mood) {
+      return mood in [
+        'CINEMATIC_EPIC',
+        'WARM_ACOUSTIC',
+        'SUSPENSE_DRONE',
+        'RAIN_NIGHT',
+        'HAPPY_UPBEAT',
+        'SOFT_PIANO',
+        'SILENT'
+      ];
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['HINDI', 'ENGLISH_IN', 'ENGLISH_US'];
+    }
+
+    function isValidStage(stage) {
+      return stage in ['STUDIO', 'CITY_ROOFTOP', 'MYSTIC_FOREST', 'HERITAGE_PALACE'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.rawScript is string && data.rawScript.size() >= 1 && data.rawScript.size() <= 8000 &&
+        data.musicMood is string && isValidMusicMood(data.musicMood) &&
+        data.voiceLanguage is string && isValidLanguage(data.voiceLanguage) &&
+        data.defaultStage is string && isValidStage(data.defaultStage) &&
+        data.characters is list && data.characters.size() >= 1 && data.characters.size() <= 10 &&
+        (data.characters.size() == 0 || data.characters[0] is map) &&
+        data.scenes is list && data.scenes.size() >= 1 && data.scenes.size() <= 30 &&
+        (data.scenes.size() == 0 || data.scenes[0] is map) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'rawScript', 'musicMood', 'voiceLanguage',
+            'defaultStage', 'characters', 'scenes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'rawScript', 'musicMood', 'voiceLanguage',
+            'defaultStage', 'characters', 'scenes', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidProject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          isValidProject(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'rawScript', 'musicMood', 'voiceLanguage',
+            'defaultStage', 'characters', 'scenes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+    }
+  }
+}

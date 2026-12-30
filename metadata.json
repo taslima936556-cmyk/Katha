@@ -1,0 +1,6 @@
+{
+  "name": "Katha 3D",
+  "description": "Turn any video script into an automatic 3D animated scene with emotional character voiceovers, background music, and sound effects for free.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

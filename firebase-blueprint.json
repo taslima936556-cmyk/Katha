@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private profile metadata for an authenticated Katha 3D creator.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Creator display name (1-80 characters)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar URL (<= 500 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "VideoProject": {
+      "title": "Video Project",
+      "description": "A directed 3D animated dialogue storyboard generated from a user script.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the project owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short project title (1-120 characters)."
+        },
+        "rawScript": {
+          "type": "string",
+          "description": "Original video script submitted by the user (1-8000 characters)."
+        },
+        "musicMood": {
+          "type": "string",
+          "enum": [
+            "CINEMATIC_EPIC",
+            "WARM_ACOUSTIC",
+            "SUSPENSE_DRONE",
+            "RAIN_NIGHT",
+            "HAPPY_UPBEAT",
+            "SOFT_PIANO",
+            "SILENT"
+          ],
+          "description": "Background music soundscape mood."
+        },
+        "voiceLanguage": {
+          "type": "string",
+          "enum": ["HINDI", "ENGLISH_IN", "ENGLISH_US"],
+          "description": "Voiceover language locale."
+        },
+        "defaultStage": {
+          "type": "string",
+          "enum": ["STUDIO", "CITY_ROOFTOP", "MYSTIC_FOREST", "HERITAGE_PALACE"],
+          "description": "Default 3D stage environment."
+        },
+        "characters": {
+          "type": "array",
+          "description": "Bounded list of animated characters (1-10 maps)."
+        },
+        "scenes": {
+          "type": "array",
+          "description": "Bounded list of directed dialogue scenes (1-30 maps)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "rawScript",
+        "musicMood",
+        "voiceLanguage",
+        "defaultStage",
+        "characters",
+        "scenes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-only creator profile document."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "VideoProject" },
+      "description": "Owner-only cloud-synced 3D video storyboard projects."
+    }
+  }
+}
